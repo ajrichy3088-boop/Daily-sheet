@@ -2,14 +2,14 @@
   "name": "Daily Sheet",
   "short_name": "Sheet",
   "description": "Interactive daily routine and progress tracker",
-  "start_url": "./daily-sheet.html",
+  "start_url": "./daily-sheet-27.html",
   "display": "standalone",
   "background_color": "#0f1117",
   "theme_color": "#0f1117",
   "orientation": "portrait",
   "icons": [
     {
-      "src": "icon-512.jpg",
+      "src": "grok_1797446295721.jpg",
       "sizes": "512x512",
       "type": "image/jpeg",
       "purpose": "any maskable"

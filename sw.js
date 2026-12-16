@@ -1,8 +1,8 @@
 const CACHE = 'daily-sheet-v1';
 const ASSETS = [
-  './daily-sheet.html',
+  './daily-sheet-27.html',
   './manifest.json',
-  './icon-512.jpg'
+  './grok_1797446295721.jpg'
 ];
 
 self.addEventListener('install', e => {
