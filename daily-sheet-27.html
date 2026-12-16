@@ -1,0 +1,1500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta name="theme-color" content="#0f1117">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Daily Sheet">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-512.jpg">
+<link rel="icon" href="icon-512.jpg">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Daily Sheet · Interactive</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --card: #1a1d27;
+    --border: #2a2e3a;
+    --text: #e6e8ef;
+    --muted: #8b90a0;
+    --accent: #4f8cff;
+    --success: #3dd68c;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.45;
+    padding: 12px;
+    padding-bottom: 100px;
+    font-size: 15px;
+    touch-action: pan-y;
+  }
+  header { margin-bottom: 12px; }
+  h1 { font-size: 1.4rem; font-weight: 700; }
+  .meta { font-size: 0.75rem; color: var(--muted); }
+  .dashboard {
+    background: var(--card);
+    border-radius: 16px;
+    padding: 16px;
+    margin-bottom: 14px;
+    border: 1px solid var(--border);
+    text-align: center;
+  }
+  .rings {
+    display: flex;
+    justify-content: center;
+    gap: 20px;
+    flex-wrap: wrap;
+    margin: 12px 0;
+  }
+  .ring-wrap { text-align: center; }
+  .ring {
+    width: 90px;
+    height: 90px;
+    border-radius: 50%;
+    background: conic-gradient(var(--accent) var(--p), #2a2e3a 0);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 6px;
+  }
+  .ring-inner {
+    width: 70px;
+    height: 70px;
+    background: var(--card);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 1.1rem;
+  }
+  .ring-label { font-size: 0.75rem; color: var(--muted); }
+  .game-bar {
+    display: flex;
+    justify-content: space-around;
+    margin-top: 10px;
+    font-size: 0.8rem;
+  }
+  .stat .num { font-size: 1.2rem; font-weight: 700; color: var(--accent); }
+  .stat .label { font-size: 0.65rem; color: var(--muted); text-transform: uppercase; }
+  section {
+    background: var(--card);
+    border-radius: 12px;
+    padding: 14px;
+    margin-bottom: 12px;
+    border: 1px solid var(--border);
+  }
+  section h2 {
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+  .item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 0;
+    border-bottom: 1px solid #252833;
+    cursor: grab;
+  }
+  .item:active { cursor: grabbing; }
+  .item:last-child { border-bottom: none; }
+  .item input[type="checkbox"] {
+    width: 22px; height: 22px; accent-color: var(--accent); flex-shrink: 0;
+  }
+  .item .task-text { flex: 1; }
+  .item.done .task-text { color: var(--muted); text-decoration: line-through; }
+  .item.dragging { opacity: 0.5; background: #252833; }
+  .add-btn {
+    background: #2a2e3a; color: var(--text); border: 1px dashed #444;
+    border-radius: 6px; padding: 8px; font-size: 0.8rem; margin-top: 8px; width: 100%; cursor: pointer;
+  }
+  .tabs {
+    display: flex; gap: 6px; margin-bottom: 12px; background: var(--card);
+    padding: 5px; border-radius: 10px; border: 1px solid var(--border);
+  }
+  .tab {
+    flex: 1; text-align: center; padding: 8px; border-radius: 8px; background: transparent;
+    color: var(--muted); font-weight: 600; font-size: 0.85rem; border: none; cursor: pointer;
+  }
+  .tab.active { background: var(--accent); color: white; }
+  .hidden { display: none; }
+  .habit-grid {
+    display: grid;
+    grid-template-columns: 130px repeat(7, 1fr);
+    gap: 4px;
+    font-size: 0.72rem;
+    overflow-x: auto;
+  }
+  .habit-grid > div { text-align: center; padding: 4px 2px; }
+  .habit-grid .label { text-align: left; font-weight: 600; }
+  .footer-note { font-size: 0.72rem; color: var(--muted); text-align: center; margin-top: 16px; }
+  input[type="text"], input[type="number"], textarea {
+    background: #12141c; border: 1px solid var(--border); color: var(--text);
+    border-radius: 6px; padding: 6px 8px; font-size: 0.9rem; width: 100%;
+  }
+  .context-menu {
+    position: fixed; background: #1a1d27; border: 1px solid var(--border);
+    border-radius: 8px; padding: 6px 0; z-index: 1000; min-width: 120px;
+    display: none;
+  }
+  .day-type {
+    display: flex; gap: 6px; margin: 10px 0;
+  }
+  .day-type button {
+    flex: 1; padding: 8px 4px; border-radius: 8px; border: 1px solid var(--border);
+    background: #2a2e3a; color: var(--text); font-size: 0.75rem; cursor: pointer;
+  }
+  .day-type button.active { background: var(--accent); color: white; }
+  .over-screen {
+    animation: pulseRed 1.1s ease-in-out infinite;
+  }
+  @keyframes pulseRed {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(255, 40, 40, 0.7); border-color: #ff2222; }
+    50% { box-shadow: 0 0 36px 12px rgba(255, 0, 0, 0.95); border-color: #ff0000; }
+  }
+  body.over-screen {
+    animation: fullPulse 0.85s ease-in-out infinite;
+    background: #1a0808;
+  }
+  @keyframes fullPulse {
+    0%, 100% { background-color: #1a0808; }
+    50% { background-color: #5a1212; }
+  }
+  body.over-screen section,
+  body.over-screen .dashboard,
+  body.over-screen header {
+    animation: pulseRed 0.85s ease-in-out infinite;
+  }
+  body.over-screen.vape-boost {
+    animation: fullPulse 0.55s ease-in-out infinite;
+  }
+  body.over-screen.vape-boost section,
+  body.over-screen.vape-boost .dashboard,
+  body.over-screen.vape-boost header {
+    animation: pulseRed 0.55s ease-in-out infinite;
+  }
+  body.over-screen.recovery-slow {
+    animation: fullPulse 1.8s ease-in-out infinite;
+  }
+  body.over-screen.recovery-slow section {
+    animation: pulseRed 1.8s ease-in-out infinite;
+  }
+  body.recovery-green:not(.over-screen) {
+    background: radial-gradient(circle at top, #123a22 0%, #0f1117 70%);
+    animation: fullPulseGreen 2s ease-in-out infinite;
+  }
+  @keyframes fullPulseGreen {
+    0%, 100% { background-color: #0f1117; }
+    50% { background-color: #1a3a28; }
+  }
+  body.recovery-green:not(.over-screen) section {
+    animation: pulseGreen 2s ease-in-out infinite;
+    border-color: #3dd68c !important;
+  }
+  @keyframes pulseGreen {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(61, 214, 140, 0.4); }
+    50% { box-shadow: 0 0 20px 4px rgba(61, 214, 140, 0.55); }
+  }
+  @keyframes pulseRed {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(255, 60, 60, 0.5); border-color: #ff3333; }
+    50% { box-shadow: 0 0 28px 8px rgba(255, 20, 20, 0.85); border-color: #ff0000; }
+  }
+  .work-block.visible { display: block; }
+  .counter-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 10px 0; border-bottom: 1px solid #252833;
+  }
+  .counter-btn {
+    background: var(--accent); color: white; border: none; border-radius: 8px;
+    width: 36px; height: 36px; font-size: 1.2rem; cursor: pointer;
+  }
+  .counter-num { font-size: 1.4rem; font-weight: 700; min-width: 40px; text-align: center; }
+  .bottom-nav {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: #1a1d27; border-top: 1px solid var(--border);
+    display: flex; justify-content: space-around; padding: 8px 0 12px;
+    z-index: 100;
+  }
+  .bottom-nav button {
+    background: none; border: none; color: var(--muted); font-size: 0.75rem; cursor: pointer;
+  }
+  .bottom-nav button.active { color: var(--accent); }
+  .fab {
+    position: fixed; bottom: 70px; right: 16px;
+    width: 56px; height: 56px; border-radius: 50%;
+    background: var(--accent); color: white; border: none;
+    font-size: 1.8rem; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+    z-index: 99;
+  }
+  .quick-add {
+    position: fixed; bottom: 70px; left: 16px; right: 80px;
+    background: #12141c; border: 1px solid var(--border); border-radius: 24px;
+    padding: 8px 14px; display: none; z-index: 99;
+  }
+  .quick-add input { background: transparent; border: none; color: var(--text); width: 100%; outline: none; }
+</style>
+</head>
+<body>
+<header>
+  <div style="display:flex;justify-content:space-between;align-items:center;">
+    <button id="prev-day" style="background:#2a2e3a;color:var(--text);border:none;border-radius:8px;padding:8px 14px;font-size:1.1rem;">‹</button>
+    <div style="text-align:center;">
+      <h1 id="date-title">Today</h1>
+      <div class="meta" id="full-date"></div>
+    </div>
+    <button id="next-day" style="background:#2a2e3a;color:var(--text);border:none;border-radius:8px;padding:8px 14px;font-size:1.1rem;">›</button>
+  </div>
+  <div class="meta" id="week-meta"></div>
+</header>
+
+<div class="dashboard">
+  <div id="recovery-banner" style="display:none;background:#2a1a1a;color:#ffaaaa;padding:8px;border-radius:8px;margin-bottom:8px;font-size:0.8rem;"></div>
+  <div id="morning-brief" style="font-size:0.8rem;margin-bottom:8px;line-height:1.4;background:#1a1d27;padding:8px;border-radius:8px;display:none;"></div>
+  <div id="command-center" style="font-size:0.8rem;margin-bottom:8px;line-height:1.3;"></div>
+  <div id="screen-tax" style="font-size:0.75rem;margin-bottom:6px;color:#ff6b6b;"></div>
+  <div class="day-type" id="day-type">
+    <button data-type="work">Work</button>
+    <button data-type="off">Off</button>
+    <button data-type="rehab">Rehab</button>
+    <button data-type="family">Family</button>
+  </div>
+  <div style="margin:8px 0;font-size:0.85rem;">
+    <label><input type="checkbox" id="injured-toggle"> Injured today</label>
+  </div>
+  <div class="rings" id="rings"></div>
+  <div class="game-bar">
+    <div class="stat"><div class="num" id="streak">0</div><div class="label">Streak</div></div>
+    <div class="stat"><div class="num" id="level">1</div><div class="label">Level</div></div>
+    <div class="stat"><div class="num" id="today-score">0</div><div class="label">Today</div></div>
+  </div>
+  <div style="margin-top:8px;font-size:0.75rem;color:var(--muted);">Swipe left/right to change day · Long-press task for options</div>
+</div>
+
+<div class="tabs">
+  <button class="tab active" data-tab="daily">Daily</button>
+  <button class="tab" data-tab="week">Week</button>
+  <button class="tab" data-tab="progress">Progress</button>
+</div>
+
+<div id="tab-daily">
+  <section class="injured-block" id="injured-block" style="display:none;">
+    <h2>Recovery (Injured)</h2>
+    <div class="item"><input type="checkbox" id="sauna"><span>Sauna</span></div>
+    <div class="item"><input type="checkbox" id="coldplunge"><span>Cold plunge</span></div>
+    <div class="item"><input type="checkbox" id="hottub"><span>Hot tub</span></div>
+    <div class="item"><input type="checkbox" id="walk"><span>Easy walk / family walk</span></div>
+    <div style="background:#252833;padding:10px;border-radius:8px;margin:8px 0;font-size:0.9rem;">
+      <label><input type="checkbox" id="vape-today" style="width:20px;height:20px;margin-right:8px;"> Vaped today (speeds red pulse + penalty)</label>
+    </div>
+    <textarea id="recovery-notes" rows="2" placeholder="How the area feels, what helped..." style="margin-top:8px;"></textarea>
+    <div id="recovery-score" style="font-size:0.75rem;margin-top:6px;color:var(--muted);"></div>
+  </section>
+  <section id="screen-section">
+    <h2>Screen Time</h2>
+    <div class="counter-row"><span>Hours</span><button class="counter-btn" data-s="hours" data-d="-1">−</button><span class="counter-num" id="screen-hours">0</span><button class="counter-btn" data-s="hours" data-d="1">+</button></div>
+    <div class="counter-row"><span>Minutes</span><button class="counter-btn" data-s="mins" data-d="-15">−</button><span class="counter-num" id="screen-mins">0</span><button class="counter-btn" data-s="mins" data-d="15">+</button></div>
+    <div id="battery-status" style="font-size:0.8rem;margin-top:6px;padding:6px;background:#252833;border-radius:6px;">Battery: checking...</div>
+    <button id="manual-battery" style="margin-top:4px;font-size:0.75rem;background:#2a2e3a;color:var(--text);border:none;border-radius:4px;padding:4px 8px;">Set battery %</button>
+    <div style="margin-top:6px;">Pickups: <input type="number" id="screen-pickups" style="width:70px;display:inline-block;"></div>
+    <div class="item" style="border:none;margin-top:8px;"><input type="checkbox" id="noscreen-2h"><span>2h no-screen before home</span></div>
+    <div class="item" style="border:none;"><input type="checkbox" id="phoneaway"><span>Phone in another room by 9 PM</span></div>
+    <div class="item" style="border:none;background:#1a2a1a;padding:6px;border-radius:6px;margin-top:4px;"><input type="checkbox" id="phone-drawer"><span>Phone in drawer when I got home (+recovery)</span></div>
+  </section>
+  <section>
+    <h2>Carry-over from Yesterday</h2>
+    <div id="carryover-list" class="task-list" data-key="carryover"></div>
+    <button class="add-btn" data-list="carryover">+ Add carry-over</button>
+  </section>
+  <section>
+    <h2>Top 3 Focus Today</h2>
+    <div id="top3-list" class="task-list" data-key="top3"></div>
+  </section>
+  <section>
+    <h2>Today's Notes / Rehab / Family</h2>
+    <textarea id="day-notes" rows="3" placeholder="Rehab notes, family plan, shift info..."></textarea>
+  </section>
+  <section>
+    <h2>Family <span style="float:right">40%</span></h2>
+    <div id="family-list" class="task-list" data-key="family"></div>
+    <button class="add-btn" data-list="family">+ Add</button>
+    <button id="quick-walk" style="margin-top:6px;background:var(--accent);color:white;border:none;border-radius:6px;padding:6px 10px;font-size:0.8rem;">✓ Long family walk</button>
+  </section>
+  <section>
+    <h2>Health <span style="float:right">25%</span></h2>
+    <div id="health-list" class="task-list" data-key="health"></div>
+    <button class="add-btn" data-list="health">+ Add</button>
+  </section>
+  <section>
+    <h2>Money <span style="float:right">10%</span></h2>
+    <div id="money-list" class="task-list" data-key="money"></div>
+    <button class="add-btn" data-list="money">+ Add</button>
+    <div style="margin-top:10px;font-size:0.9rem;background:#252833;padding:8px;border-radius:6px;">
+      Lunch today:
+      <label style="margin-left:12px;"><input type="radio" name="lunch" value="brought" id="lunch-brought"> Brought</label>
+      <label style="margin-left:12px;"><input type="radio" name="lunch" value="ateout" id="lunch-ateout"> Ate out (−6%)</label>
+    </div>
+  </section>
+  <section>
+    <h2>Languages <span style="float:right">10%</span></h2>
+    <div id="lang-list" class="task-list" data-key="lang"></div>
+    <button class="add-btn" data-list="lang">+ Add</button>
+  </section>
+  <section>
+    <h2>Home <span style="float:right">5%</span> <span id="home-streak" style="float:right;margin-right:8px;font-size:0.7rem;color:var(--success);"></span></h2>
+    <div id="home-list" class="task-list" data-key="home"></div>
+    <button class="add-btn" data-list="home">+ Add</button>
+  </section>
+  <section>
+    <h2>Phone & Challenges <span style="float:right">5%</span></h2>
+    <div id="phone-list" class="task-list" data-key="phone"></div>
+    <button class="add-btn" data-list="phone">+ Add</button>
+  </section>
+  <section>
+    <h2>Reading <span style="float:right">5%</span></h2>
+    <div id="read-list" class="task-list" data-key="read"></div>
+    <button class="add-btn" data-list="read">+ Add</button>
+  </section>
+  <section>
+    <h2>Notes</h2>
+    <textarea id="notes" rows="2"></textarea>
+  </section>
+  <section>
+    <h2>Tomorrow's Top 3</h2>
+    <div id="tomorrow-list" class="task-list" data-key="tomorrow"></div>
+  </section>
+  <section class="work-block" id="work-block">
+    <h2>Work Shift</h2>
+    <div class="counter-row"><span>Visas</span><button class="counter-btn" data-c="visa" data-d="-1">−</button><span class="counter-num" id="visa">0</span><button class="counter-btn" data-c="visa" data-d="1">+</button></div>
+    <div class="counter-row"><span>BTS</span><button class="counter-btn" data-c="bts" data-d="-1">−</button><span class="counter-num" id="bts">0</span><button class="counter-btn" data-c="bts" data-d="1">+</button></div>
+    <div class="counter-row"><span>Team Engagements</span><button class="counter-btn" data-c="team" data-d="-1">−</button><span class="counter-num" id="team">0</span><button class="counter-btn" data-c="team" data-d="1">+</button></div>
+    <div class="counter-row"><span>Observations</span><button class="counter-btn" data-c="obs" data-d="-1">−</button><span class="counter-num" id="obs">0</span><button class="counter-btn" data-c="obs" data-d="1">+</button></div>
+    <div class="counter-row"><span>Delegations</span><button class="counter-btn" data-c="deleg" data-d="-1">−</button><span class="counter-num" id="deleg">0</span><button class="counter-btn" data-c="deleg" data-d="1">+</button></div>
+    <div style="margin-top:10px;font-size:0.8rem;color:var(--muted);">Work activity: <span id="work-progress">0</span></div>
+    <textarea id="shift-notes" rows="2" placeholder="Shift notes..." style="margin-top:8px;"></textarea>
+  </section>
+  <section id="done-section">
+    <h2>Done</h2>
+    <div id="done-list"></div>
+  </section>
+</div>
+
+<div id="tab-week" class="hidden">
+  <section>
+    <h2>Interactive Habit Grid</h2>
+    <div class="habit-grid" id="habit-grid"></div>
+  </section>
+  <section>
+    <h2>Week Work Totals</h2>
+    <div id="week-work" style="font-size:0.85rem;"></div>
+  </section>
+</div>
+
+<div id="tab-progress" class="hidden">
+  <section>
+    <h2>Badges</h2>
+    <div id="badges"></div>
+  </section>
+  <section>
+    <h2>Daily Quest</h2>
+    <div id="quest"></div>
+  </section>
+</div>
+
+<div class="context-menu" id="context-menu">
+  <div id="delete-item">Delete task</div>
+  <div id="star-item">Toggle star</div>
+  <div id="recur-item">Toggle daily recurring</div>
+</div>
+
+<div id="motivation-tip" style="font-size:0.75rem;color:var(--muted);text-align:center;margin:8px;"></div>
+
+<div id="review-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.8);z-index:200;align-items:center;justify-content:center;">
+  <div style="background:#1a1d27;padding:20px;border-radius:12px;max-width:90%;">
+    <h3>End of Day Review</h3>
+    <p id="review-content" style="margin:12px 0;font-size:0.9rem;"></p>
+    <button id="close-review" style="padding:8px 16px;background:var(--accent);color:white;border:none;border-radius:6px;">Close</button>
+  </div>
+</div>
+
+<button id="export-json" style="margin:8px;padding:6px 12px;background:#2a2e3a;color:var(--text);border:none;border-radius:6px;">Export JSON</button>
+<button id="import-json" style="margin:8px;padding:6px 12px;background:#2a2e3a;color:var(--text);border:none;border-radius:6px;">Import JSON</button>
+<input type="file" id="import-file" accept=".json" style="display:none;">
+<button id="reset-today" style="margin:8px;padding:6px 12px;background:#2a2e3a;color:var(--text);border:none;border-radius:6px;">Reset Today</button>
+<button id="sync-now" style="margin:8px;padding:6px 12px;background:#2a2e3a;color:var(--text);border:none;border-radius:6px;">Sync Now</button>
+<span id="last-synced" style="font-size:0.75rem;color:var(--muted);margin-left:8px;"></span>
+<button id="review-modal-btn" style="margin:8px;padding:6px 12px;background:#2a2e3a;color:var(--text);border:none;border-radius:6px;">End of Day Review</button>
+
+<div class="bottom-nav">
+  <button class="active" data-tab="daily">Daily</button>
+  <button data-tab="week">Week</button>
+  <button data-tab="progress">Progress</button>
+</div>
+<button class="fab" id="fab">+</button>
+<div class="quick-add" id="quick-add">
+  <input type="text" id="quick-input" placeholder="Quick add task...">
+</div>
+
+<script>
+const DEFAULT_TASKS = {
+  carryover: [{id:'co1',text:'Buy new shower curtains',done:false},{id:'co2',text:'Easy run 20–25 min (HR under 150)',done:false}],
+  top3: [{id:'t1',text:'Rehab holds (5×45s)',done:false},{id:'t2',text:'15 min phone-free with Natalie and Marcus',done:false},{id:'t3',text:'German story, 5 min',done:false}],
+  family: [{id:'f1',text:'Phone-free family dinner',done:false},{id:'f2',text:'Bedtime reading with Marcus',done:false},{id:'f3',text:'Long family walk',done:false}],
+  health: [{id:'h1',text:'Rehab holds 5×45s + Achilles check',done:false},{id:'h2',text:'Protein 80–120 g',done:false},{id:'h3',text:'Vape-free day',done:false},{id:'h4',text:'10 min mobility',done:false},{id:'h5',text:'Lights out by 11',done:false}],
+  money: [{id:'m1',text:'Bills check: Capital One Visa minimum',done:false}],
+  lang: [{id:'l1',text:'German story (5 min) + 3 new words',done:false},{id:'l2',text:'Use one new word in a sentence',done:false}],
+  home: [{id:'hm1',text:'Make the bed',done:false},{id:'hm2',text:'Kitchen reset',done:false},{id:'hm3',text:'Bathroom wipe-down',done:false},{id:'hm4',text:'Pack gym bag',done:false},{id:'hm5',text:'10-minute tidy',done:false}],
+  phone: [{id:'p1',text:'Phone away at 9 PM',done:false},{id:'p2',text:'No phone first 30 min after waking',done:false},{id:'p3',text:'Swap one scroll for book',done:false}],
+  read: [{id:'r1',text:'Read instead of phone before bed',done:false}],
+  tomorrow: [{id:'tm1',text:'',done:false},{id:'tm2',text:'',done:false},{id:'tm3',text:'',done:false}]
+};
+const AREA_WEIGHTS = {family:40,health:25,money:10,lang:10,home:5,phone:5,read:5};
+const HABITS = ['Language story','Rehab holds','Protein','Vape-free','Phone away 9PM','Lights out','Make bed','Kitchen reset'];
+
+let currentDate = new Date(); currentDate.setHours(0,0,0,0);
+let currentData = null;
+let game = JSON.parse(localStorage.getItem('dailySheet_game') || '{"xp":0,"level":1,"streak":0,"lastDate":null,"badges":[]}');
+let soundEnabled = true;
+let showIncompleteOnly = false;
+
+function applyFilter() {
+  document.querySelectorAll('.item').forEach(item => {
+    const cb = item.querySelector('input[type="checkbox"]');
+    if (showIncompleteOnly && cb && cb.checked) item.style.display = 'none';
+    else item.style.display = '';
+  });
+}
+
+function formatDate(d) { return d.toISOString().slice(0,10); }
+function formatDisplay(d) { return d.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'}); }
+function storageKey(d) { return 'dailySheet_' + formatDate(d); }
+function loadDay(d) {
+  try { const r = localStorage.getItem(storageKey(d)); if (r) return JSON.parse(r); } catch(e){}
+  return JSON.parse(JSON.stringify(DEFAULT_TASKS));
+}
+function saveDay() { localStorage.setItem(storageKey(currentDate), JSON.stringify(currentData)); }
+function saveGame() { localStorage.setItem('dailySheet_game', JSON.stringify(game)); }
+
+function playClick() {
+  if (!soundEnabled) return;
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.connect(g); g.connect(ctx.destination);
+    o.frequency.value = 800; o.type = 'sine';
+    g.gain.setValueAtTime(0.1, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.1);
+    o.start(); o.stop(ctx.currentTime + 0.1);
+  } catch(e){}
+}
+
+function logCompletion(item, key) {
+  const log = JSON.parse(localStorage.getItem('completionLog') || '[]');
+  log.push({
+    date: formatDate(currentDate),
+    time: new Date().toISOString(),
+    area: key,
+    text: item.text,
+    done: item.done
+  });
+  // Keep last 200 entries
+  if (log.length > 200) log.splice(0, log.length - 200);
+  localStorage.setItem('completionLog', JSON.stringify(log));
+}
+
+function exportCompletionLog() {
+  const log = localStorage.getItem('completionLog') || '[]';
+  const blob = new Blob([log], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'completion-log.json';
+  a.click();
+}
+
+function addXP(n) {
+  game.xp += n;
+  while (game.xp >= 100) { game.xp -= 100; game.level++; }
+  saveGame(); updateGameUI();
+}
+
+function checkBattery() {
+  const el = document.getElementById('battery-status');
+  if (!el) return;
+  if (navigator.getBattery) {
+    navigator.getBattery().then(battery => {
+      applyBattery(Math.round(battery.level * 100));
+    }).catch(() => { el.textContent = 'Battery API unavailable — use button'; });
+  } else {
+    el.textContent = 'Battery API unavailable — use button';
+  }
+}
+
+function applyBattery(level) {
+  const el = document.getElementById('battery-status');
+  if (!el) return;
+  if (level === 100) {
+    currentData.batteryBonus = 4;
+    currentData.batteryPenalty = 0;
+    el.textContent = '100% battery ✓ +extra credit';
+    el.style.color = '#3dd68c';
+  } else if (level < 90) {
+    currentData.batteryBonus = 0;
+    currentData.batteryPenalty = 3;
+    el.textContent = `${level}% battery — small tax`;
+    el.style.color = '#ff9f43';
+  } else {
+    currentData.batteryBonus = 0;
+    currentData.batteryPenalty = 0;
+    el.textContent = `${level}% battery`;
+    el.style.color = 'var(--text)';
+  }
+  saveDay(); renderRings();
+}
+
+document.getElementById('manual-battery')?.addEventListener('click', () => {
+  const val = prompt('Enter current battery % (0-100)');
+  const level = parseInt(val);
+  if (!isNaN(level) && level >= 0 && level <= 100) applyBattery(level);
+});
+
+function updateScreenBudget() {
+  const el = document.getElementById('screen-budget');
+  if (!el) return;
+  const hours = parseFloat(currentData.screenToday) || 0;
+  const left = Math.max(0, 4 - hours);
+  el.textContent = hours >= 4 ? 'Over limit' : `${left.toFixed(1)}h left before tax`;
+}
+
+function updateRecoveryScore() {
+  const el = document.getElementById('recovery-score');
+  if (!el || !currentData.injured) return;
+  const done = [currentData.sauna, currentData.coldplunge, currentData.hottub, currentData.walk, currentData.phoneDrawer].filter(Boolean).length;
+  el.textContent = `Recovery score: ${done}/5`;
+}
+
+function updateScreenDisplay() {
+  const h = currentData.screenHours || 0;
+  const m = currentData.screenMins || 0;
+  document.getElementById('screen-hours').textContent = h;
+  document.getElementById('screen-mins').textContent = m;
+  const total = h + m/60;
+  currentData.screenToday = total.toFixed(1);
+  document.getElementById('screen-total').textContent = total.toFixed(1);
+  updateScreenTax();
+  renderRings();
+}
+
+document.querySelectorAll('[data-s]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const field = btn.dataset.s;
+    const delta = parseInt(btn.dataset.d);
+    if (field === 'hours') currentData.screenHours = Math.max(0, (currentData.screenHours||0) + delta);
+    if (field === 'mins') {
+      currentData.screenMins = (currentData.screenMins||0) + delta;
+      if (currentData.screenMins >= 60) { currentData.screenHours = (currentData.screenHours||0)+1; currentData.screenMins -= 60; }
+      if (currentData.screenMins < 0) { if ((currentData.screenHours||0)>0) { currentData.screenHours--; currentData.screenMins += 60; } else currentData.screenMins = 0; }
+    }
+    updateScreenDisplay();
+    playClick();
+    saveDay();
+  });
+});
+
+function updateScreenTax() {
+  const tax = document.getElementById('screen-tax');
+  if (!tax) return;
+  const hours = parseFloat(currentData.screenToday) || 0;
+  let penalty = hours > 4 ? Math.round((hours - 4) * 15) : 0; // 15% per hour over
+  // Reductions
+  if (currentData.noscreen2h) penalty = Math.max(0, penalty - 8);
+  const familyWalk = (currentData.family||[]).some(i => i.text.includes('Long family walk') && i.done);
+  if (familyWalk) penalty = Math.max(0, penalty - 6);
+  if (hours > 4) {
+    const over = (hours - 4).toFixed(1);
+    tax.textContent = penalty > 0 ? `Screen Tax: −${penalty}% (${over}h over)` : 'Screen Tax reduced';
+    tax.style.color = penalty > 0 ? '#ff6b6b' : '#3dd68c';
+    tax.style.display = 'block';
+    // Pulsing red throughout the app
+    document.body.classList.add('over-screen');
+    document.querySelectorAll('section').forEach(s => s.classList.add('over-screen'));
+    document.querySelector('.dashboard')?.classList.add('over-screen');
+    if (currentData.vapeToday) document.body.classList.add('vape-boost');
+    else document.body.classList.remove('vape-boost');
+
+    // Consistent whole-app color
+    document.querySelectorAll('section').forEach(s => s.classList.remove('over-screen'));
+    document.querySelector('.dashboard')?.classList.remove('over-screen');
+
+    const recoveryCount = [currentData.sauna, currentData.coldplunge, currentData.hottub].filter(Boolean).length;
+    let doneCount = 0;
+    Object.keys(AREA_WEIGHTS).forEach(k => {
+      (currentData[k]||[]).forEach(i => { if (i.done) doneCount++; });
+    });
+    if (currentData.noscreen2h) doneCount += 2;
+    if (recoveryCount >= 2) doneCount += 2;
+
+    document.body.classList.remove('over-screen', 'vape-boost', 'recovery-slow', 'recovery-green', 'nudge-green');
+
+    // Count high-effort recovery actions
+    const familyWalk = (currentData.family||[]).some(i => i.text.includes('Long family walk') && i.done);
+    if (currentDayType === 'family' && !familyWalk && hours > 4) {
+      document.body.classList.add('vape-boost');
+    }
+    const fullRecovery = [currentData.sauna, currentData.coldplunge, currentData.hottub].filter(Boolean).length === 3;
+    const homeReset = (currentData.home||[]).filter(i => 
+      ['tidy','laundry','counter','trash'].some(c => (i.text||'').toLowerCase().includes(c)) && i.done
+    ).length >= 3;
+    const vapeFree = !currentData.vapeToday;
+    const broughtLunch = currentData.lunch === 'brought';
+    const lightsOut = (currentData.health||[]).some(i => i.text.toLowerCase().includes('lights out') && i.done);
+    const phoneAway = currentData.phoneaway || currentData.phoneDrawer;
+
+    const recoveryScore = [familyWalk, fullRecovery, currentData.noscreen2h, homeReset, vapeFree, broughtLunch, lightsOut, phoneAway].filter(Boolean).length;
+
+    if (hours > 7) {
+      // Always strong red
+      document.body.classList.add('over-screen');
+      if (currentData.vapeToday) document.body.classList.add('vape-boost');
+    } else if (hours > 4) {
+      document.body.classList.add('over-screen');
+      if (currentData.vapeToday) document.body.classList.add('vape-boost');
+      if (!currentData.noscreen2h && hours >= 5) document.body.classList.add('vape-boost'); // missing 2h hurts more
+      // Slow only with high recovery score
+      if (recoveryScore >= 4) document.body.classList.add('recovery-slow');
+      if (recoveryScore >= 6 && hours <= 6) document.body.classList.add('nudge-green');
+    } else {
+      const tax = document.getElementById('screen-tax');
+      if (tax) { tax.textContent = hours > 0 ? 'Screen time under 4h ✓' : ''; tax.style.color = '#3dd68c'; }
+    }
+  }
+  // Store for rings
+  currentData.screenPenalty = penalty;
+}
+
+function updateRecoveryBanner() {
+  const el = document.getElementById('recovery-banner');
+  if (!el) return;
+  const vapedToday = !!currentData.vapeToday;
+  // Check last 3 days for vape-free streak
+  let vapeFreeStreak = 0;
+  for (let i = 1; i <= 3; i++) {
+    const d = new Date(currentDate); d.setDate(d.getDate() - i);
+    const data = loadDay(d);
+    if (!data.vapeToday) vapeFreeStreak++;
+    else break;
+  }
+  if (vapedToday) {
+    el.style.display = 'block';
+    el.textContent = 'Vaped today — recovery (sauna / plunge / walk) will slow the pulse';
+  } else if (vapeFreeStreak >= 3) {
+    el.style.display = 'block';
+    el.style.background = '#1a2a1a';
+    el.style.color = '#aaffaa';
+    el.textContent = '3+ vape-free days — nice. Keep the recovery going.';
+  } else {
+    el.style.display = 'none';
+  }
+}
+
+function updateMorningBrief() {
+  const el = document.getElementById('morning-brief');
+  if (!el) return;
+  const hour = new Date().getHours();
+  if (hour >= 5 && hour < 11) {
+    const y = new Date(currentDate); y.setDate(y.getDate()-1);
+    const yData = loadDay(y);
+    const yHours = parseFloat(yData.screenToday) || 0;
+    const unfinished = [];
+    Object.keys(AREA_WEIGHTS).forEach(k => {
+      (yData[k]||[]).forEach(i => { if (!i.done) unfinished.push(i.text); });
+    });
+    const areas = ['Family','Health','Money','Languages','Home','Phone','Reading'];
+    const focus = areas[currentDate.getDay() % areas.length];
+    el.style.display = 'block';
+    el.innerHTML = `<strong>Morning</strong><br>
+      Yesterday: ${yHours.toFixed(1)}h screen ${yHours>4?'(tax)':'✓'}<br>
+      Unfinished: ${unfinished.slice(0,2).join(', ') || 'none'}<br>
+      Today: ${currentDayType} · Focus ${focus} · 2h no-screen goal`;
+  } else {
+    el.style.display = 'none';
+  }
+}
+
+function updateCommandCenter() {
+  const cc = document.getElementById('command-center');
+  if (!cc) return;
+  let incomplete = 0;
+  const next = [];
+  Object.keys(AREA_WEIGHTS).forEach(k => {
+    (currentData[k]||[]).forEach(i => {
+      if (!i.done) {
+        incomplete++;
+        if (next.length < 3) next.push(i.text);
+      }
+    });
+  });
+  const areas = ['Family','Health','Money','Languages','Home','Phone','Reading'];
+  const focus = areas[currentDate.getDay() % areas.length];
+  cc.innerHTML = `<strong>${incomplete} left</strong> · Streak ${game.streak} · Focus: ${focus}<br>
+    Next: ${next.join(' · ') || 'All clear'}`;
+}
+
+function moveCompletedToDone() {
+  const doneList = document.getElementById('done-list');
+  if (!doneList) return;
+  doneList.innerHTML = '';
+  Object.keys(AREA_WEIGHTS).concat(['top3','carryover']).forEach(k => {
+    (currentData[k]||[]).forEach(item => {
+      if (item.done) {
+        const div = document.createElement('div');
+        div.className = 'item done';
+        div.innerHTML = `<span class="task-text">${item.text}</span>`;
+        doneList.appendChild(div);
+      }
+    });
+  });
+  // Hide original lists' done items or collapse sections
+  document.querySelectorAll('section').forEach(sec => {
+    const list = sec.querySelector('.task-list');
+    if (!list) return;
+    const items = list.querySelectorAll('.item');
+    let allDone = items.length > 0;
+    items.forEach(it => {
+      const cb = it.querySelector('input');
+      if (cb && !cb.checked) allDone = false;
+      if (cb && cb.checked) it.style.display = 'none';
+    });
+    if (allDone && items.length) sec.style.opacity = '0.5';
+    else sec.style.opacity = '1';
+  });
+}
+
+function updateGameUI() {
+  document.getElementById('level').textContent = game.level;
+  document.getElementById('streak').textContent = game.streak;
+  document.getElementById('today-score').textContent = getTodayScore();
+  // Badges
+  const q = document.getElementById('quest');
+  if (q) {
+    const areas = ['Family','Health','Money','Languages','Home','Phone','Reading'];
+    const dayIndex = currentDate.getDay();
+    q.textContent = 'Today focus: ' + areas[dayIndex % areas.length];
+  }
+  const b = document.getElementById('badges');
+  if (b) b.innerHTML = 'Badges turned off';
+}
+
+function getTodayScore() {
+  let s = 0;
+  Object.keys(AREA_WEIGHTS).forEach(k => (currentData[k]||[]).forEach(i => { if (i.done) s += 10; }));
+  // Bonus for Top 3
+  const top3Done = (currentData.top3||[]).filter(i=>i.done).length;
+  s += top3Done * 15;
+  return s;
+}
+
+function checkStreak() {
+  const today = formatDate(currentDate);
+  if (game.lastDate === today) return;
+  const pct = parseInt(document.getElementById('rings')?.querySelector('.ring-inner')?.textContent) || 0;
+  if (pct >= 50) { // count as active day if >=50%
+    const y = new Date(currentDate); y.setDate(y.getDate()-1);
+    if (game.lastDate === formatDate(y)) game.streak++; else game.streak = 1;
+  }
+  game.lastDate = today; saveGame();
+}
+
+function renderRings() {
+  const rings = document.getElementById('rings');
+  rings.innerHTML = '';
+  let totalW = 0, totalWt = 0;
+  const areas = {...AREA_WEIGHTS};
+  if (currentData.injured && currentData.recoveryWeight) {
+    areas.health = currentData.recoveryWeight;
+  }
+  Object.keys(areas).forEach(k => {
+    const list = currentData[k] || [];
+    let pct = list.length ? Math.round(list.filter(i=>i.done).length / list.length * 100) : 0;
+    // When injured, recovery checkboxes count as the health progress
+    if (k === 'health' && currentData.injured) {
+      const recoveryDone = [currentData.sauna, currentData.coldplunge, currentData.hottub, currentData.walk].filter(Boolean).length;
+      pct = Math.round(recoveryDone / 4 * 100);
+    }
+    totalW += pct * areas[k]; totalWt += areas[k];
+    const wrap = document.createElement('div');
+    wrap.className = 'ring-wrap';
+    wrap.innerHTML = `<div class="ring" style="--p:${pct}%"><div class="ring-inner">${pct}%</div></div><div class="ring-label">${k}</div>`;
+    rings.appendChild(wrap);
+  });
+  const week = totalWt ? Math.round(totalW/totalWt) : 0;
+  const hours = parseFloat(currentData.screenToday) || 0;
+  const screenPenalty = currentData.screenPenalty || 0;
+  const lunchPenalty = currentData.lunch === 'ateout' ? 6 : 0;
+  const vapePenalty = currentData.vapeToday ? 5 : 0;
+  const noWalkPenalty = (currentDayType === 'family' && !(currentData.family||[]).some(i => i.text.includes('Long family walk') && i.done)) ? 8 : 0;
+  const batteryAdj = (currentData.batteryBonus || 0) - (currentData.batteryPenalty || 0);
+  const finalWeek = Math.max(0, week - screenPenalty - lunchPenalty - vapePenalty - noWalkPenalty + batteryAdj);
+  const big = document.createElement('div');
+  big.className = 'ring-wrap';
+  big.innerHTML = `<div class="ring" style="--p:${finalWeek}%;width:110px;height:110px;"><div class="ring-inner" style="width:86px;height:86px;font-size:1.4rem;">${finalWeek}%</div></div><div class="ring-label">This Week</div>`;
+  rings.prepend(big);
+}
+
+function renderList(id, key) {
+  const cont = document.getElementById(id);
+  if (!cont) return;
+  cont.innerHTML = '';
+  (currentData[key]||[]).forEach((item, idx) => {
+    const div = document.createElement('div');
+    div.className = 'item' + (item.done?' done':'');
+    div.draggable = true;
+    div.dataset.idx = idx;
+    div.dataset.key = key;
+    div.innerHTML = `<input type="checkbox" ${item.done?'checked':''}><span class="star" style="cursor:pointer;margin-right:6px;">${item.star?'★':'☆'}</span><span class="task-text">${item.text||'...'}</span>${item.recurring?' <small style="color:#8b90a0">(daily)</small>':''}`;
+    const cb = div.querySelector('input');
+    const star = div.querySelector('.star');
+    star.addEventListener('click', e => {
+      e.stopPropagation();
+      item.star = !item.star;
+      saveDay(); renderAll();
+    });
+    cb.addEventListener('change', () => {
+      item.done = cb.checked;
+      if (item.done) { 
+        playClick(); 
+        addXP(10); 
+        if (navigator.vibrate) navigator.vibrate(30);
+        logCompletion(item, key);
+      }
+      saveDay(); renderRings(); updateGameUI();
+    });
+    div.querySelector('.task-text').addEventListener('click', () => {
+      const inp = document.createElement('input');
+      inp.value = item.text; inp.className = 'edit-field';
+      div.querySelector('.task-text').replaceWith(inp);
+      inp.focus();
+      inp.addEventListener('blur', () => { item.text = inp.value; saveDay(); renderAll(); });
+      inp.addEventListener('keydown', e => { if (e.key==='Enter') inp.blur(); });
+    });
+    // drag
+    div.addEventListener('dragstart', e => { dragSrc = {key, idx}; div.classList.add('dragging'); });
+    div.addEventListener('dragover', e => e.preventDefault());
+    div.addEventListener('drop', e => {
+      e.preventDefault();
+      if (!dragSrc || dragSrc.key !== key) return;
+      const from = dragSrc.idx, to = idx;
+      if (from !== to) {
+        const arr = currentData[key];
+        const [moved] = arr.splice(from,1);
+        arr.splice(to,0,moved);
+        saveDay(); renderList(id, key);
+      }
+    });
+    div.addEventListener('dragend', () => div.classList.remove('dragging'));
+    // long press delete
+    let timer;
+    div.addEventListener('touchstart', e => { timer = setTimeout(() => showMenu(e, key, idx), 600); });
+    div.addEventListener('touchend', () => clearTimeout(timer));
+    div.addEventListener('contextmenu', e => { e.preventDefault(); showMenu(e, key, idx); });
+    cont.appendChild(div);
+  });
+}
+
+function showMenu(e, key, idx) {
+  const menu = document.getElementById('context-menu');
+  menu.style.display = 'block';
+  menu.style.left = (e.touches ? e.touches[0].clientX : e.clientX) + 'px';
+  menu.style.top = (e.touches ? e.touches[0].clientY : e.clientY) + 'px';
+  document.getElementById('delete-item').onclick = () => {
+    currentData[key].splice(idx,1);
+    saveDay(); renderAll();
+    menu.style.display = 'none';
+  };
+  document.getElementById('star-item').onclick = () => {
+    currentData[key][idx].star = !currentData[key][idx].star;
+    saveDay(); renderAll();
+    menu.style.display = 'none';
+  };
+  document.getElementById('recur-item').onclick = () => {
+    currentData[key][idx].recurring = !currentData[key][idx].recurring;
+    saveDay(); renderAll();
+    menu.style.display = 'none';
+  };
+  setTimeout(() => document.addEventListener('click', () => menu.style.display='none', {once:true}), 10);
+}
+
+function renderAll() {
+  renderList('carryover-list','carryover');
+  renderList('top3-list','top3');
+  renderList('family-list','family');
+  renderList('health-list','health');
+  renderList('money-list','money');
+  renderList('lang-list','lang');
+  renderList('home-list','home');
+  renderList('phone-list','phone');
+  renderList('read-list','read');
+  renderList('tomorrow-list','tomorrow');
+  document.getElementById('day-notes').value = currentData.dayNotes||'';
+  document.getElementById('notes').value = currentData.notes||'';
+  document.getElementById('screen-today').value = currentData.screenToday||'';
+  const sp = document.getElementById('screen-pickups');
+  if (sp) sp.value = currentData.screenPickups||'';
+  const ns = document.getElementById('noscreen-2h');
+  if (ns) ns.checked = !!currentData.noscreen2h;
+  const ss = document.getElementById('screen-status');
+  if (ss && currentData.screenToday) {
+    const h = parseFloat(currentData.screenToday);
+    ss.textContent = h <= 4 ? 'Good' : h <= 6 ? 'Watch' : 'High';
+  }
+  // Compare to yesterday
+  const y = new Date(currentDate); y.setDate(y.getDate()-1);
+  const yData = loadDay(y);
+  const yScreen = parseFloat(yData.screenToday) || 0;
+  const tScreen = parseFloat(currentData.screenToday) || 0;
+  const cmp = document.getElementById('screen-compare');
+  if (cmp) {
+    if (yScreen && tScreen) {
+      const diff = (tScreen - yScreen).toFixed(1);
+      cmp.textContent = (diff > 0 ? '+' : '') + diff + ' vs yesterday';
+    } else if (yScreen) {
+      cmp.textContent = 'Yesterday: ' + yScreen + 'h';
+    }
+  }
+  document.getElementById('happy').value = currentData.happy||'';
+  document.getElementById('energy').value = currentData.energy||'';
+  document.getElementById('phoneaway').checked = !!currentData.phoneAway;
+  renderRings();
+  updateHeader();
+  updateGameUI();
+  renderHabitGrid();
+  renderWeekWork();
+  bindStaticInputs();
+  applyFilter();
+  showMotivation();
+  updateCommandCenter();
+  updateMorningBrief();
+  updateRecoveryBanner();
+  updateScreenTax();
+  moveCompletedToDone();
+  setDayType(currentDayType);
+  updateCounters();
+  updateHomeStreak();
+  updateEOD();
+  updateScreenDisplay();
+  updateScreenBudget();
+  updateRecoveryScore();
+  checkBattery();
+  const pd = document.getElementById('phone-drawer');
+  if (pd) pd.checked = !!currentData.phoneDrawer;
+  const it = document.getElementById('injured-toggle');
+  if (it) it.checked = !!currentData.injured;
+  updateInjuredBlock();
+  filterTasksForDay();
+  const lunch = document.querySelector(`input[name="lunch"][value="${currentData.lunch||''}"]`);
+  if (lunch) lunch.checked = true;
+  const vape = document.getElementById('vape-today');
+  if (vape) vape.checked = !!currentData.vapeToday;
+  document.getElementById('sauna').checked = !!currentData.sauna;
+  document.getElementById('coldplunge').checked = !!currentData.coldplunge;
+  document.getElementById('hottub').checked = !!currentData.hottub;
+  document.getElementById('walk').checked = !!currentData.walk;
+  document.getElementById('recovery-notes').value = currentData.recoveryNotes || '';
+}
+
+function updateHeader() {
+  document.getElementById('date-title').textContent = formatDisplay(currentDate);
+  const note = document.getElementById('week-meta');
+  if (note) {
+    const start = new Date(currentDate); start.setDate(start.getDate() - start.getDay() + 1);
+    const end = new Date(start); end.setDate(end.getDate() + 6);
+    note.textContent = `Week of ${start.toLocaleDateString('en-US',{month:'short',day:'numeric'})} – ${end.toLocaleDateString('en-US',{month:'short',day:'numeric'})}`;
+  }
+  const title = document.getElementById('date-title');
+  const full = document.getElementById('full-date');
+  if (title && full) {
+    const today = new Date(); today.setHours(0,0,0,0);
+    const cur = new Date(currentDate); cur.setHours(0,0,0,0);
+    const diff = Math.round((cur - today) / 86400000);
+    if (diff === 0) title.textContent = 'Today';
+    else if (diff === -1) title.textContent = 'Yesterday';
+    else if (diff === 1) title.textContent = 'Tomorrow';
+    else title.textContent = cur.toLocaleDateString('en-US',{weekday:'long'});
+    full.textContent = cur.toLocaleDateString('en-US',{weekday:'long', month:'long', day:'numeric', year:'numeric'});
+  }
+  if (note && currentData.carryNote) note.textContent += ' · ' + currentData.carryNote;
+  const start = new Date(currentDate); start.setDate(start.getDate() - start.getDay() + 1);
+  const end = new Date(start); end.setDate(start.getDate()+6);
+  document.getElementById('week-meta').textContent = `Week of ${start.toLocaleDateString('en-US',{month:'short',day:'numeric'})} – ${end.toLocaleDateString('en-US',{month:'short',day:'numeric'})}`;
+}
+
+function renderWeekWork() {
+  const el = document.getElementById('week-work');
+  if (!el) return;
+  let visa=0, bts=0, team=0, obs=0, deleg=0;
+  for (let i=0; i<7; i++) {
+    const d = new Date(currentDate); d.setDate(d.getDate() - d.getDay() + 1 + i);
+    const data = loadDay(d);
+    if (data.work) {
+      visa += data.work.visa||0;
+      bts += data.work.bts||0;
+      team += data.work.team||0;
+      obs += data.work.obs||0;
+      deleg += data.work.deleg||0;
+    }
+  }
+  el.innerHTML = `Visas: ${visa} · BTS: ${bts} · Team: ${team} · Obs: ${obs} · Deleg: ${deleg}`;
+}
+
+function renderHabitGrid() {
+  const grid = document.getElementById('habit-grid');
+  if (!grid) return;
+  grid.innerHTML = '<div></div>' + ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d=>`<div>${d}</div>`).join('');
+  const weekStart = new Date(currentDate); weekStart.setDate(weekStart.getDate() - weekStart.getDay() + 1);
+  HABITS.forEach(h => {
+    grid.innerHTML += `<div class="label">${h}</div>`;
+    for (let i=0;i<7;i++) {
+      const d = new Date(weekStart); d.setDate(weekStart.getDate()+i);
+      const key = 'habit_'+h.replace(/\s/g,'')+'_'+formatDate(d);
+      const checked = localStorage.getItem(key)==='1';
+      grid.innerHTML += `<div><input type="checkbox" ${checked?'checked':''} data-h="${h}" data-d="${formatDate(d)}"></div>`;
+    }
+  });
+  grid.querySelectorAll('input').forEach(cb => {
+    cb.addEventListener('change', () => {
+      localStorage.setItem('habit_'+cb.dataset.h.replace(/\s/g,'')+'_'+cb.dataset.d, cb.checked?'1':'0');
+    });
+  });
+}
+
+function showMotivation() {
+  const tip = document.getElementById('motivation-tip');
+  if (!tip) return;
+  const incomplete = [];
+  Object.keys(AREA_WEIGHTS).forEach(k => {
+    const list = currentData[k]||[];
+    if (list.some(i => !i.done)) incomplete.push(k);
+  });
+  tip.textContent = incomplete.length ? 'Focus remaining: ' + incomplete.slice(0,3).join(', ') : 'All areas looking good today!';
+}
+
+// On load, copy recurring tasks from yesterday if not present
+function applyRecurring() {
+  const y = new Date(currentDate); y.setDate(y.getDate()-1);
+  const yData = loadDay(y);
+  Object.keys(AREA_WEIGHTS).forEach(k => {
+    (yData[k]||[]).forEach(item => {
+      if (item.recurring && !(currentData[k]||[]).some(i => i.text === item.text)) {
+        if (!currentData[k]) currentData[k] = [];
+        currentData[k].push({...item, done:false, id:Date.now()+Math.random()});
+      }
+    });
+  });
+}
+function loadCurrent() {
+  currentData = loadDay(currentDate);
+  applyRecurring();
+  const savedTypes = JSON.parse(localStorage.getItem('dayTypeByWeekday') || '{}');
+  const weekday = currentDate.getDay();
+  if (savedTypes[weekday]) currentDayType = savedTypes[weekday];
+  setDayType(currentDayType);
+  // Soft carry-over note instead of blocking confirm
+  const y = new Date(currentDate); y.setDate(y.getDate()-1);
+  const yData = loadDay(y);
+  const unfinished = [];
+  ['top3','family','health','home','phone'].forEach(k => {
+    (yData[k]||[]).forEach(i => { if (!i.done) unfinished.push(i.text); });
+  });
+  if (unfinished.length && !currentData.carryPrompted) {
+    currentData.carryNote = unfinished.length + ' unfinished from yesterday available';
+    currentData.carryPrompted = true;
+    saveDay();
+  }
+  checkStreak();
+  renderAll();
+}
+
+// Swipe only on the dashboard / header area so it doesn't steal taps from inputs
+let startX = 0;
+const swipeZone = document.querySelector('.dashboard') || document.body;
+swipeZone.addEventListener('touchstart', e => { startX = e.touches[0].clientX; }, {passive: true});
+swipeZone.addEventListener('touchend', e => {
+  const dx = e.changedTouches[0].clientX - startX;
+  if (Math.abs(dx) > 80) {
+    currentDate.setDate(currentDate.getDate() + (dx < 0 ? 1 : -1));
+    loadCurrent();
+  }
+}, {passive: true});
+
+// Bottom nav
+document.querySelectorAll('.bottom-nav button').forEach(t => t.addEventListener('click', () => {
+  document.querySelectorAll('.bottom-nav button').forEach(x => x.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+  t.classList.add('active');
+  const tab = t.dataset.tab;
+  document.querySelector(`.tab[data-tab="${tab}"]`)?.classList.add('active');
+  document.getElementById('tab-daily').classList.toggle('hidden', tab!=='daily');
+  document.getElementById('tab-week').classList.toggle('hidden', tab!=='week');
+  document.getElementById('tab-progress').classList.toggle('hidden', tab!=='progress');
+}));
+
+// FAB + quick add
+document.getElementById('fab').addEventListener('click', () => {
+  const qa = document.getElementById('quick-add');
+  qa.style.display = qa.style.display === 'block' ? 'none' : 'block';
+  if (qa.style.display === 'block') document.getElementById('quick-input').focus();
+});
+document.getElementById('quick-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.value.trim()) {
+    if (!currentData.carryover) currentData.carryover = [];
+    currentData.carryover.push({id:Date.now().toString(), text:e.target.value.trim(), done:false});
+    e.target.value = '';
+    document.getElementById('quick-add').style.display = 'none';
+    saveDay(); renderAll();
+  }
+});
+
+// Add buttons
+document.querySelectorAll('.add-btn').forEach(btn => btn.addEventListener('click', () => {
+  const k = btn.dataset.list;
+  if (!currentData[k]) currentData[k] = [];
+  currentData[k].push({id:Date.now().toString(), text:'New item', done:false});
+  saveDay(); renderAll();
+}));
+
+// Extra fields – re-attach safely after every render
+function bindStaticInputs() {
+  const fields = ['day-notes','notes','screen-today','happy','energy'];
+  fields.forEach(id => {
+    const el = document.getElementById(id);
+    if (!el || el.dataset.bound) return;
+    el.dataset.bound = '1';
+    el.addEventListener('input', () => {
+      if (id === 'day-notes') currentData.dayNotes = el.value;
+      else if (id === 'notes') currentData.notes = el.value;
+      else currentData[id] = el.value;
+      saveDay();
+      if (id === 'screen-today') renderAll(); // refresh comparison
+    });
+  });
+  const pa = document.getElementById('phoneaway');
+  if (pa && !pa.dataset.bound) {
+    pa.dataset.bound = '1';
+    pa.addEventListener('change', () => {
+      currentData.phoneAway = pa.checked;
+      if (pa.checked) playClick();
+      saveDay();
+    });
+  }
+}
+
+document.getElementById('sync-now')?.addEventListener('click', () => {
+  const ts = new Date().toLocaleString();
+  localStorage.setItem('lastSynced', ts);
+  document.getElementById('last-synced').textContent = 'Last synced: ' + ts;
+  exportCompletionLog();
+  alert('Completion log exported. In the full bot setup this would message Chief and update shared status files.');
+});
+
+// Show last synced on load
+const last = localStorage.getItem('lastSynced');
+if (last) document.getElementById('last-synced').textContent = 'Last synced: ' + last;
+
+document.getElementById('filter-incomplete')?.addEventListener('click', () => {
+  showIncompleteOnly = !showIncompleteOnly;
+  document.getElementById('filter-incomplete').textContent = showIncompleteOnly ? 'Show All' : 'Show Incomplete Only';
+  applyFilter();
+});
+document.getElementById('review-modal-btn')?.addEventListener('click', () => {
+  const modal = document.getElementById('review-modal');
+  const content = document.getElementById('review-content');
+  let html = '<strong>' + formatDisplay(currentDate) + '</strong><br>';
+  Object.keys(AREA_WEIGHTS).forEach(k => {
+    const list = currentData[k]||[];
+    const done = list.filter(i=>i.done).length;
+    html += `${k}: ${done}/${list.length}<br>`;
+  });
+  html += '<br>Score: ' + getTodayScore();
+  content.innerHTML = html;
+  modal.style.display = 'flex';
+});
+document.getElementById('close-review')?.addEventListener('click', () => {
+  document.getElementById('review-modal').style.display = 'none';
+});
+document.getElementById('export-json')?.addEventListener('click', () => {
+  const blob = new Blob([JSON.stringify(currentData, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'daily-sheet-' + formatDate(currentDate) + '.json';
+  a.click();
+});
+document.getElementById('import-json')?.addEventListener('click', () => document.getElementById('import-file').click());
+document.getElementById('import-file')?.addEventListener('change', e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      currentData = JSON.parse(r.result);
+      saveDay(); renderAll();
+      alert('Imported');
+    } catch(err) { alert('Invalid JSON'); }
+  };
+  r.readAsText(f);
+});
+document.getElementById('reset-today')?.addEventListener('click', () => {
+  if (confirm('Reset today only?')) {
+    currentData = JSON.parse(JSON.stringify(DEFAULT_TASKS));
+    saveDay(); renderAll();
+  }
+});
+document.getElementById('share-summary')?.addEventListener('click', () => {
+  const canvas = document.createElement('canvas');
+  canvas.width = 600; canvas.height = 800;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#0f1117'; ctx.fillRect(0,0,600,800);
+  ctx.fillStyle = '#e6e8ef'; ctx.font = '24px sans-serif';
+  ctx.fillText(formatDisplay(currentDate), 20, 40);
+  ctx.font = '18px sans-serif';
+  let y = 80;
+  Object.keys(AREA_WEIGHTS).forEach(k => {
+    const list = currentData[k]||[];
+    const done = list.filter(i=>i.done).length;
+    ctx.fillText(`${k}: ${done}/${list.length}`, 20, y);
+    y += 30;
+  });
+  ctx.fillText('Score: ' + getTodayScore(), 20, y+20);
+  canvas.toBlob(blob => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'summary-' + formatDate(currentDate) + '.png';
+    a.click();
+  });
+});
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+
+let currentDayType = localStorage.getItem('dayType') || 'off';
+
+function setDayType(type) {
+  currentDayType = type;
+  localStorage.setItem('dayType', type);
+  const weekday = currentDate.getDay();
+  const saved = JSON.parse(localStorage.getItem('dayTypeByWeekday') || '{}');
+  saved[weekday] = type;
+  localStorage.setItem('dayTypeByWeekday', JSON.stringify(saved));
+  document.querySelectorAll('.day-type button').forEach(b => b.classList.toggle('active', b.dataset.type === type));
+  const wb = document.getElementById('work-block');
+  if (wb) wb.classList.toggle('visible', type === 'work');
+  const colors = {work:'#4f8cff', off:'#3dd68c', rehab:'#ff9f43', family:'#a55eea'};
+  document.documentElement.style.setProperty('--accent', colors[type] || '#4f8cff');
+  updateInjuredBlock();
+}
+
+function filterTasksForDay() {
+  const isInjured = currentData.injured;
+  const dayType = currentDayType;
+
+  document.querySelectorAll('.task-list .item').forEach(item => {
+    const text = (item.querySelector('.task-text')?.textContent || '').toLowerCase();
+    let hide = false;
+
+    if (isInjured) {
+      if (text.includes('gym bag') || text.includes('rehab hold') || text.includes('lift') || text.includes('squat')) hide = true;
+    }
+    if (dayType === 'family') {
+      if (text.includes('gym bag') || text.includes('shift') || text.includes('visa')) hide = true;
+    }
+    if (dayType === 'work') {
+      // long family walk stays but not forced
+    }
+    if (dayType === 'off' || dayType === 'rehab') {
+      if (text.includes('visa') || text.includes('shift')) hide = true;
+    }
+
+    item.style.display = hide ? 'none' : '';
+  });
+
+  // Work block already handled by setDayType
+  const workBlock = document.getElementById('work-block');
+  if (workBlock) workBlock.style.display = (dayType === 'work' && !isInjured) ? 'block' : (dayType === 'work' ? 'block' : 'none');
+}
+
+function updateInjuredBlock() {
+  const ib = document.getElementById('injured-block');
+  const toggle = document.getElementById('injured-toggle');
+  const healthSec = document.getElementById('health-list')?.closest('section');
+  const isInjured = toggle?.checked;
+  if (ib) ib.style.display = isInjured ? 'block' : 'none';
+  if (healthSec) healthSec.style.display = isInjured ? 'none' : 'block';
+  // Boost recovery weight when injured
+  if (isInjured) {
+    currentData.recoveryWeight = 35;
+  } else {
+    delete currentData.recoveryWeight;
+  }
+  renderRings();
+}
+
+function updateCounters() {
+  ['visa','bts','team','obs','deleg'].forEach(k => {
+    const el = document.getElementById(k);
+    if (el) el.textContent = currentData.work?.[k] || 0;
+  });
+  const sn = document.getElementById('shift-notes');
+  if (sn) sn.value = currentData.work?.notes || '';
+  const total = (currentData.work?.visa||0) + (currentData.work?.bts||0) + (currentData.work?.team||0) + (currentData.work?.obs||0) + (currentData.work?.deleg||0);
+  const wp = document.getElementById('work-progress');
+  if (wp) {
+    wp.textContent = total;
+    wp.style.color = total >= 10 ? '#3dd68c' : total >= 5 ? '#ff9f43' : 'var(--muted)';
+  }
+}
+
+function updateEOD() {
+  const el = document.getElementById('eod-summary');
+  if (!el) return;
+  const hours = parseFloat(currentData.screenToday) || 0;
+  const work = currentData.work || {};
+  const workTotal = (work.visa||0)+(work.bts||0)+(work.team||0)+(work.obs||0)+(work.deleg||0);
+  const familyWalk = (currentData.family||[]).some(i => i.text.includes('Long family walk') && i.done);
+  const recovery = [currentData.sauna, currentData.coldplunge, currentData.hottub].filter(Boolean).length;
+  el.innerHTML = `Screen: ${hours.toFixed(1)}h ${hours>4?'(tax active)':'✓'}<br>Work activity: ${workTotal}<br>Family walk: ${familyWalk?'✓':'—'} · Recovery: ${recovery}/3<br>Lunch: ${currentData.lunch||'—'} · Vape: ${currentData.vapeToday?'yes':'no'}`;
+}
+
+function updateHomeStreak() {
+  const core = ['tidy','laundry','counter','trash'];
+  const done = (currentData.home||[]).filter(i => core.some(c => (i.text||'').toLowerCase().includes(c)) && i.done).length;
+  const streakEl = document.getElementById('home-streak');
+  if (streakEl) streakEl.textContent = done >= 3 ? 'Home Reset ✓' : '';
+}
+
+function showScreenPrompt() {
+  const hour = new Date().getHours();
+  const tip = document.getElementById('motivation-tip');
+  if (!tip) return;
+  let msg = '';
+  if (hour >= 7 && hour < 10) msg = 'Morning screen check-in';
+  else if (hour >= 12 && hour < 15) msg = 'Midday screen check-in — aim for 2h no-screen before home';
+  else if (hour >= 16 && hour < 19) msg = 'Pre-home screen check-in — 2h no-screen goal';
+  if (msg) {
+    tip.textContent = msg;
+    tip.style.background = '#2a2e3a';
+    tip.style.padding = '6px';
+    tip.style.borderRadius = '6px';
+    tip.style.color = 'var(--text)';
+  }
+}
+
+document.querySelectorAll('.day-type button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    setDayType(btn.dataset.type);
+    filterTasksForDay();
+  });
+});
+
+document.querySelectorAll('.counter-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const k = btn.dataset.c;
+    const d = parseInt(btn.dataset.d);
+    if (!currentData.work) currentData.work = {};
+    currentData.work[k] = Math.max(0, (currentData.work[k]||0) + d);
+    updateCounters();
+    playClick();
+    saveDay();
+  });
+});
+document.getElementById('screen-pickups')?.addEventListener('input', () => {
+  currentData.screenPickups = document.getElementById('screen-pickups').value;
+  saveDay();
+});
+document.getElementById('noscreen-2h')?.addEventListener('change', () => {
+  currentData.noscreen2h = document.getElementById('noscreen-2h').checked;
+  if (currentData.noscreen2h) playClick();
+  saveDay();
+});
+document.getElementById('prev-day')?.addEventListener('click', () => {
+  currentDate.setDate(currentDate.getDate() - 1);
+  loadCurrent();
+});
+document.getElementById('next-day')?.addEventListener('click', () => {
+  currentDate.setDate(currentDate.getDate() + 1);
+  loadCurrent();
+});
+document.querySelectorAll('input[name="lunch"]').forEach(r => {
+  r.addEventListener('change', () => {
+    currentData.lunch = document.querySelector('input[name="lunch"]:checked')?.value || '';
+    if (currentData.lunch === 'ateout') playClick();
+    saveDay(); renderRings(); updateGameUI();
+  });
+});
+document.getElementById('injured-toggle')?.addEventListener('change', () => {
+  currentData.injured = document.getElementById('injured-toggle').checked;
+  updateInjuredBlock();
+  filterTasksForDay();
+  saveDay();
+});
+document.getElementById('phone-drawer')?.addEventListener('change', () => {
+  currentData.phoneDrawer = document.getElementById('phone-drawer').checked;
+  if (currentData.phoneDrawer) playClick();
+  saveDay(); updateScreenTax(); updateRecoveryScore();
+});
+document.getElementById('quick-walk')?.addEventListener('click', () => {
+  const list = currentData.family || [];
+  let item = list.find(i => i.text.includes('Long family walk'));
+  if (!item) {
+    item = {id:'f-walk', text:'Long family walk', done:true};
+    list.push(item);
+    currentData.family = list;
+  } else item.done = true;
+  playClick();
+  saveDay(); renderAll();
+});
+document.getElementById('vape-today')?.addEventListener('change', () => {
+  currentData.vapeToday = document.getElementById('vape-today').checked;
+  if (currentData.vapeToday) playClick();
+  saveDay(); renderRings(); updateScreenTax(); updateRecoveryBanner();
+});
+document.getElementById('sauna')?.addEventListener('change', () => {
+  currentData.sauna = document.getElementById('sauna').checked;
+  if (currentData.sauna) playClick();
+  saveDay(); renderRings(); updateGameUI(); updateScreenTax();
+});
+document.getElementById('coldplunge')?.addEventListener('change', () => {
+  currentData.coldplunge = document.getElementById('coldplunge').checked;
+  if (currentData.coldplunge) playClick();
+  saveDay(); renderRings(); updateGameUI(); updateScreenTax();
+});
+document.getElementById('hottub')?.addEventListener('change', () => {
+  currentData.hottub = document.getElementById('hottub').checked;
+  if (currentData.hottub) playClick();
+  saveDay(); renderRings(); updateGameUI(); updateScreenTax();
+});
+document.getElementById('walk')?.addEventListener('change', () => {
+  currentData.walk = document.getElementById('walk').checked;
+  if (currentData.walk) playClick();
+  saveDay(); renderRings(); updateGameUI();
+});
+document.getElementById('recovery-notes')?.addEventListener('input', () => {
+  currentData.recoveryNotes = document.getElementById('recovery-notes').value;
+  saveDay();
+});
+document.getElementById('shift-notes')?.addEventListener('input', () => {
+  if (!currentData.work) currentData.work = {};
+  currentData.work.notes = document.getElementById('shift-notes').value;
+  saveDay();
+});
+
+loadCurrent();
+showScreenPrompt();
+</script>
+</body>
+</html>
